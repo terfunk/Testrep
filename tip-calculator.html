@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tip Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --primary-light: #e0f2fe;
+      --text: #0f172a;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+      --white: #ffffff;
+      --radius: 12px;
+      --green: #10b981;
+      --green-light: #ecfdf5;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.75rem; }
+    .icon { font-size: 1.75rem; }
+    .header h1 { font-size: 1.5rem; font-weight: 800; }
+    .header p { font-size: 0.85rem; color: var(--text-light); }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-light);
+      margin-bottom: 0.5rem;
+    }
+    .input-wrap {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+    .input-prefix {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 0.85rem 1rem 0.85rem 2.25rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+      appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { appearance: none; }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--white);
+    }
+
+    /* Tip buttons */
+    .tip-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .tip-btn {
+      padding: 0.6rem 0;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .tip-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tip-btn.active { background: var(--primary); border-color: var(--primary); color: var(--white); }
+
+    .custom-tip-wrap { margin-bottom: 1.5rem; }
+    .custom-tip-inner {
+      position: relative;
+    }
+    .custom-tip-suffix {
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+    input#customTip {
+      padding: 0.65rem 2.25rem 0.65rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Split */
+    .split-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .split-label { font-weight: 600; }
+    .split-controls { display: flex; align-items: center; gap: 0.75rem; }
+    .split-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--white);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      color: var(--text);
+      line-height: 1;
+    }
+    .split-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .split-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .split-count { font-size: 1.25rem; font-weight: 800; min-width: 24px; text-align: center; }
+
+    /* Results */
+    .results {
+      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      color: white;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+    }
+    .result-row + .result-row {
+      border-top: 1px solid rgba(255,255,255,0.2);
+    }
+    .result-label { font-size: 0.9rem; opacity: 0.85; font-weight: 500; }
+    .result-value { font-size: 1.15rem; font-weight: 800; }
+    .result-row.highlight .result-label { font-size: 1rem; font-weight: 700; opacity: 1; }
+    .result-row.highlight .result-value { font-size: 1.6rem; font-weight: 900; }
+
+    .reset-btn {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.75rem;
+      background: transparent;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-light);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .reset-btn:hover { border-color: var(--text-light); color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="icon">&#129374;</div>
+      <div>
+        <h1>Tip Calculator</h1>
+        <p>Split the bill with ease</p>
+      </div>
+    </div>
+
+    <div class="section-label">Bill Amount</div>
+    <div class="input-wrap">
+      <span class="input-prefix">$</span>
+      <input type="number" id="billInput" placeholder="0.00" min="0" step="0.01" />
+    </div>
+
+    <div class="section-label">Tip %</div>
+    <div class="tip-grid">
+      <button class="tip-btn" data-tip="10">10%</button>
+      <button class="tip-btn" data-tip="15">15%</button>
+      <button class="tip-btn active" data-tip="20">20%</button>
+      <button class="tip-btn" data-tip="25">25%</button>
+    </div>
+    <div class="custom-tip-wrap">
+      <div class="custom-tip-inner">
+        <input type="number" id="customTip" placeholder="Custom" min="0" max="100" step="1" />
+        <span class="custom-tip-suffix">%</span>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <span class="split-label">Split between</span>
+      <div class="split-controls">
+        <button class="split-btn" id="splitDown" disabled>&#8722;</button>
+        <span class="split-count" id="splitCount">1</span>
+        <button class="split-btn" id="splitUp">&#43;</button>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result-row">
+        <span class="result-label">Tip amount</span>
+        <span class="result-value" id="tipAmount">$0.00</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Total</span>
+        <span class="result-value" id="totalAmount">$0.00</span>
+      </div>
+      <div class="result-row highlight">
+        <span class="result-label">Per person</span>
+        <span class="result-value" id="perPerson">$0.00</span>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">Reset</button>
+  </div>
+
+  <script>
+    let tipPct = 20;
+    let splitN = 1;
+
+    const billInput   = document.getElementById('billInput');
+    const customTip   = document.getElementById('customTip');
+    const tipBtns     = document.querySelectorAll('.tip-btn');
+    const splitDown   = document.getElementById('splitDown');
+    const splitUp     = document.getElementById('splitUp');
+    const splitCount  = document.getElementById('splitCount');
+    const tipAmount   = document.getElementById('tipAmount');
+    const totalAmount = document.getElementById('totalAmount');
+    const perPerson   = document.getElementById('perPerson');
+    const resetBtn    = document.getElementById('resetBtn');
+
+    function fmt(n) {
+      return '$' + n.toFixed(2);
+    }
+
+    function calc() {
+      const bill = parseFloat(billInput.value) || 0;
+      const tip  = bill * (tipPct / 100);
+      const total = bill + tip;
+      tipAmount.textContent   = fmt(tip);
+      totalAmount.textContent = fmt(total);
+      perPerson.textContent   = fmt(total / splitN);
+    }
+
+    function setTip(pct, fromCustom) {
+      tipPct = pct;
+      tipBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.tip) === pct && !fromCustom));
+      if (!fromCustom) customTip.value = '';
+      calc();
+    }
+
+    tipBtns.forEach(btn => {
+      btn.addEventListener('click', () => setTip(Number(btn.dataset.tip), false));
+    });
+
+    customTip.addEventListener('input', () => {
+      const v = parseFloat(customTip.value);
+      if (!isNaN(v) && v >= 0) {
+        setTip(v, true);
+      }
+    });
+
+    billInput.addEventListener('input', calc);
+
+    splitUp.addEventListener('click', () => {
+      splitN++;
+      splitCount.textContent = splitN;
+      splitDown.disabled = splitN <= 1;
+      calc();
+    });
+
+    splitDown.addEventListener('click', () => {
+      if (splitN > 1) {
+        splitN--;
+        splitCount.textContent = splitN;
+        splitDown.disabled = splitN <= 1;
+        calc();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      billInput.value = '';
+      customTip.value = '';
+      splitN = 1;
+      splitCount.textContent = '1';
+      splitDown.disabled = true;
+      setTip(20, false);
+    });
+
+    billInput.focus();
+  </script>
+</body>
+</html>
