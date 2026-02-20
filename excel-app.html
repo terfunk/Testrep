@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Name to Excel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #217346;
+      --primary-dark: #185a38;
+      --primary-light: #e8f5ee;
+      --text: #1f2937;
+      --text-light: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3rem 2.5rem;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+
+    .icon {
+      width: 48px;
+      height: 48px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--text-light);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1.05rem;
+      font-family: inherit;
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--white);
+    }
+
+    /* Spreadsheet preview */
+    .preview-box {
+      margin-top: 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .preview-header {
+      background: var(--bg);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+      border-bottom: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .col-header {
+      background: #f3f4f6;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-header th {
+      padding: 0.35rem 0.5rem;
+      font-weight: 600;
+      color: var(--text-light);
+      text-align: center;
+      border-right: 1px solid var(--border);
+      font-size: 0.8rem;
+      width: 36px;
+    }
+
+    .col-header th:first-child {
+      width: 28px;
+    }
+
+    td {
+      border-right: 1px solid #f0f0f0;
+      border-bottom: 1px solid #f0f0f0;
+      padding: 0.35rem 0.5rem;
+      white-space: nowrap;
+    }
+
+    .row-num {
+      color: var(--text-light);
+      font-size: 0.75rem;
+      text-align: center;
+      background: #f3f4f6;
+      border-right: 1px solid var(--border) !important;
+      user-select: none;
+    }
+
+    .cell-label {
+      font-weight: 600;
+      color: var(--text);
+      background: #fafafa;
+    }
+
+    .cell-value {
+      color: var(--primary);
+      font-weight: 600;
+      min-width: 160px;
+    }
+
+    .cell-empty {
+      color: transparent;
+    }
+
+    .cell-highlight {
+      background: #f0faf4;
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+
+    button {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--primary);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .success {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 0.8rem 1rem;
+      background: var(--primary-light);
+      border: 1px solid #6ee7b7;
+      border-radius: var(--radius);
+      color: var(--primary-dark);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">&#128209;</div>
+    <h1>Name to Excel</h1>
+    <p class="subtitle">Enter your name and download an Excel spreadsheet with it in a named field.</p>
+
+    <label for="nameInput">What is your name?</label>
+    <input type="text" id="nameInput" placeholder="e.g. Jane Smith" autocomplete="name" />
+
+    <div class="preview-box">
+      <div class="preview-header">Spreadsheet Preview</div>
+      <table>
+        <thead class="col-header">
+          <tr>
+            <th></th>
+            <th>A</th>
+            <th>B</th>
+            <th>C</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="row-num">1</td>
+            <td class="cell-label">Field</td>
+            <td class="cell-label">Value</td>
+            <td class="cell-empty">-</td>
+          </tr>
+          <tr>
+            <td class="row-num">2</td>
+            <td class="cell-label">Name</td>
+            <td class="cell-value cell-highlight" id="previewName">&nbsp;</td>
+            <td class="cell-empty">-</td>
+          </tr>
+          <tr>
+            <td class="row-num">3</td>
+            <td class="cell-label">Date</td>
+            <td class="cell-value" id="previewDate">&nbsp;</td>
+            <td class="cell-empty">-</td>
+          </tr>
+          <tr>
+            <td class="row-num">4</td>
+            <td class="cell-empty">-</td>
+            <td class="cell-empty">-</td>
+            <td class="cell-empty">-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button id="generateBtn" disabled>
+      &#8595;&nbsp; Download Excel File
+    </button>
+
+    <div class="success" id="successMsg">
+      &#10003; Excel file downloaded!
+    </div>
+  </div>
+
+  <!-- SheetJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    const input       = document.getElementById('nameInput');
+    const btn         = document.getElementById('generateBtn');
+    const previewName = document.getElementById('previewName');
+    const previewDate = document.getElementById('previewDate');
+    const successMsg  = document.getElementById('successMsg');
+
+    const today = new Date().toLocaleDateString('en-US', {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+    previewDate.textContent = today;
+
+    input.addEventListener('input', () => {
+      const val = input.value.trim();
+      previewName.textContent = val || '\u00a0';
+      btn.disabled = val.length === 0;
+      successMsg.style.display = 'none';
+    });
+
+    btn.addEventListener('click', () => {
+      const name = input.value.trim();
+      if (!name) return;
+
+      // Build worksheet data
+      const data = [
+        ['Field',  'Value'],
+        ['Name',   name],
+        ['Date',   today],
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(data);
+
+      // Column widths
+      ws['!cols'] = [{ wch: 14 }, { wch: 30 }];
+
+      // Style header row (bold) — SheetJS community edition supports cell metadata
+      ['A1', 'B1'].forEach(ref => {
+        if (ws[ref]) ws[ref].s = { font: { bold: true } };
+      });
+
+      // Named range so "Name" field is addressable in Excel as NamedRange "Name_Field"
+      ws['!names'] = ws['!names'] || {};
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Info');
+
+      // Add a defined name pointing to B2
+      wb.Workbook = wb.Workbook || {};
+      wb.Workbook.Names = [
+        { Name: 'Name_Field', Ref: 'Info!$B$2' }
+      ];
+
+      const filename = name.replace(/\s+/g, '_') + '_info.xlsx';
+      XLSX.writeFile(wb, filename);
+
+      successMsg.style.display = 'block';
+    });
+
+    input.focus();
+  </script>
+</body>
+</html>
