@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Name to PDF</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --text: #1f2937;
+      --text-light: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3rem 2.5rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+
+    .card h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .card .subtitle {
+      color: var(--text-light);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1.05rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      background: var(--bg);
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--white);
+    }
+
+    button {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--primary);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .success {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 0.8rem 1rem;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      border-radius: var(--radius);
+      color: #065f46;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .preview-box {
+      margin-top: 2rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      background: var(--bg);
+    }
+
+    .preview-box h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+      margin-bottom: 1rem;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+      min-width: 60px;
+    }
+
+    .field-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.75rem;
+      min-width: 140px;
+      min-height: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Name to PDF</h1>
+    <p class="subtitle">Enter your name and download a PDF with it filled in.</p>
+
+    <label for="nameInput">What is your name?</label>
+    <input type="text" id="nameInput" placeholder="e.g. Jane Smith" autocomplete="name" />
+
+    <div class="preview-box">
+      <h3>PDF Preview</h3>
+      <div class="field-row">
+        <span class="field-label">Name:</span>
+        <span class="field-value" id="previewName">&nbsp;</span>
+      </div>
+    </div>
+
+    <button id="generateBtn" disabled>
+      &#8595; Generate &amp; Download PDF
+    </button>
+
+    <div class="success" id="successMsg">
+      &#10003; PDF downloaded successfully!
+    </div>
+  </div>
+
+  <!-- jsPDF via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const input = document.getElementById('nameInput');
+    const btn = document.getElementById('generateBtn');
+    const preview = document.getElementById('previewName');
+    const successMsg = document.getElementById('successMsg');
+
+    input.addEventListener('input', () => {
+      const val = input.value.trim();
+      preview.textContent = val || '\u00a0';
+      btn.disabled = val.length === 0;
+      successMsg.style.display = 'none';
+    });
+
+    btn.addEventListener('click', () => {
+      const name = input.value.trim();
+      if (!name) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+
+      // Background
+      doc.setFillColor(249, 250, 251);
+      doc.rect(0, 0, pageW, pageH, 'F');
+
+      // Top accent bar
+      doc.setFillColor(79, 70, 229);
+      doc.rect(0, 0, pageW, 8, 'F');
+
+      // Border
+      doc.setDrawColor(229, 231, 235);
+      doc.setLineWidth(1);
+      doc.rect(40, 40, pageW - 80, pageH - 80, 'S');
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(28);
+      doc.setTextColor(31, 41, 55);
+      doc.text('Personal Information', pageW / 2, 110, { align: 'center' });
+
+      // Subtitle
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12);
+      doc.setTextColor(107, 114, 128);
+      doc.text('Generated on ' + new Date().toLocaleDateString('en-US', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      }), pageW / 2, 135, { align: 'center' });
+
+      // Divider
+      doc.setDrawColor(79, 70, 229);
+      doc.setLineWidth(2);
+      doc.line(80, 155, pageW - 80, 155);
+
+      // Name field label
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(107, 114, 128);
+      doc.text('FULL NAME', 80, 200);
+
+      // Name field box
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(209, 213, 219);
+      doc.setLineWidth(1);
+      doc.roundedRect(80, 210, pageW - 160, 44, 6, 6, 'FD');
+
+      // Name value inside box
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(79, 70, 229);
+      doc.text(name, 100, 238);
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(156, 163, 175);
+      doc.text('This document was generated automatically.', pageW / 2, pageH - 55, { align: 'center' });
+
+      // Bottom accent
+      doc.setFillColor(79, 70, 229);
+      doc.rect(0, pageH - 8, pageW, 8, 'F');
+
+      doc.save(`${name.replace(/\s+/g, '_')}_info.pdf`);
+
+      successMsg.style.display = 'block';
+    });
+
+    // Focus input on load
+    input.focus();
+  </script>
+</body>
+</html>
