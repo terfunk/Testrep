@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<title>Pocket Toolkit</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#1a1a2e;--surface:#16213e;--card:#0f3460;
+    --accent:#e94560;--accent2:#533483;--text:#eee;--text2:#aab;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  body{display:flex;flex-direction:column;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+
+  /* Header */
+  .header{padding:16px 20px 8px;text-align:center}
+  .header h1{font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .header .date{font-size:12px;color:var(--text2);margin-top:2px}
+
+  /* Tabs content */
+  .tab-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 16px}
+  .page{display:none}
+  .page.active{display:block}
+
+  /* Bottom nav */
+  .bottom-nav{display:flex;background:var(--surface);border-top:1px solid rgba(255,255,255,.06);padding:6px 0 calc(6px + var(--safe-bottom))}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;transition:.2s}
+  .nav-btn.active{color:var(--accent)}
+  .nav-btn svg{width:24px;height:24px;fill:currentColor}
+
+  /* Stopwatch */
+  .sw-display{text-align:center;padding:40px 0 30px}
+  .sw-time{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:2px}
+  .sw-ms{font-size:28px;color:var(--text2)}
+  .sw-buttons{display:flex;gap:12px;justify-content:center;padding:10px 0 20px}
+  .sw-btn{width:72px;height:72px;border-radius:50%;border:2px solid;font-size:14px;font-weight:600;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center}
+  .sw-btn.start{background:rgba(0,200,100,.15);border-color:rgba(0,200,100,.5);color:#0c6}
+  .sw-btn.start:active{background:rgba(0,200,100,.3)}
+  .sw-btn.stop{background:rgba(233,69,96,.15);border-color:rgba(233,69,96,.5);color:var(--accent)}
+  .sw-btn.stop:active{background:rgba(233,69,96,.3)}
+  .sw-btn.reset{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.15);color:var(--text2)}
+  .sw-btn.reset:active{background:rgba(255,255,255,.1)}
+  .sw-btn.lap{background:rgba(83,52,131,.2);border-color:rgba(83,52,131,.5);color:#a78bfa}
+  .sw-btn.lap:active{background:rgba(83,52,131,.35)}
+  .laps{max-height:200px;overflow-y:auto}
+  .lap-item{display:flex;justify-content:space-between;padding:8px 16px;background:var(--surface);border-radius:8px;margin-bottom:6px;font-size:14px;font-variant-numeric:tabular-nums}
+  .lap-item .lap-n{color:var(--text2)}
+
+  /* Notes */
+  .note-input-row{display:flex;gap:8px;margin-bottom:16px}
+  .note-input{flex:1;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:var(--surface);color:var(--text);font-size:15px;outline:none;resize:none;font-family:inherit}
+  .note-input:focus{border-color:var(--accent)}
+  .add-btn{width:46px;height:46px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .add-btn:active{opacity:.8}
+  .note-card{background:var(--surface);border-radius:12px;padding:14px 16px;margin-bottom:10px;position:relative;border-left:3px solid var(--accent2)}
+  .note-card p{font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .note-card .note-time{font-size:11px;color:var(--text2);margin-top:6px}
+  .note-card .del-btn{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;padding:4px}
+  .note-card .del-btn:active{color:var(--accent)}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+  .empty-state .empty-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+  .empty-state p{font-size:14px}
+
+  /* Habits */
+  .habit-header{display:flex;gap:8px;margin-bottom:16px}
+  .habit-input{flex:1;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:var(--surface);color:var(--text);font-size:15px;outline:none;font-family:inherit}
+  .habit-input:focus{border-color:var(--accent)}
+  .habit-card{background:var(--surface);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .habit-check{width:28px;height:28px;border-radius:50%;border:2px solid var(--text2);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s;font-size:14px;color:transparent}
+  .habit-check.done{border-color:var(--accent);background:var(--accent);color:#fff}
+  .habit-info{flex:1;min-width:0}
+  .habit-name{font-size:15px;font-weight:500}
+  .habit-streak{font-size:12px;color:var(--text2);margin-top:2px}
+  .habit-del{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;padding:4px}
+  .habit-del:active{color:var(--accent)}
+  .streak-banner{text-align:center;padding:16px;background:linear-gradient(135deg,var(--accent2),var(--card));border-radius:12px;margin-bottom:16px}
+  .streak-banner .streak-num{font-size:32px;font-weight:700}
+  .streak-banner .streak-label{font-size:12px;color:var(--text2);margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Pocket Toolkit</h1>
+  <div class="date" id="headerDate"></div>
+</div>
+
+<div class="tab-content">
+  <!-- Stopwatch Page -->
+  <div class="page active" id="page-stopwatch">
+    <div class="sw-display">
+      <div class="sw-time" id="swTime">00:00<span class="sw-ms">.00</span></div>
+    </div>
+    <div class="sw-buttons">
+      <button class="sw-btn reset" onclick="swReset()">Reset</button>
+      <button class="sw-btn start" id="swStartBtn" onclick="swToggle()">Start</button>
+      <button class="sw-btn lap" onclick="swLap()">Lap</button>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+
+  <!-- Notes Page -->
+  <div class="page" id="page-notes">
+    <div class="note-input-row">
+      <textarea class="note-input" id="noteInput" rows="1" placeholder="Write a quick note..."></textarea>
+      <button class="add-btn" onclick="addNote()">+</button>
+    </div>
+    <div id="notesList"></div>
+  </div>
+
+  <!-- Habits Page -->
+  <div class="page" id="page-habits">
+    <div class="streak-banner">
+      <div class="streak-num" id="totalDone">0</div>
+      <div class="streak-label">completed today</div>
+    </div>
+    <div class="habit-header">
+      <input class="habit-input" id="habitInput" placeholder="Add a habit..." maxlength="50">
+      <button class="add-btn" onclick="addHabit()">+</button>
+    </div>
+    <div id="habitsList"></div>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('stopwatch',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>
+    Timer
+  </button>
+  <button class="nav-btn" onclick="switchTab('notes',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+    Notes
+  </button>
+  <button class="nav-btn" onclick="switchTab('habits',this)">
+    <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+    Habits
+  </button>
+</nav>
+
+<script>
+// --- Date ---
+const now = new Date();
+document.getElementById('headerDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+const todayKey = now.toISOString().slice(0,10);
+
+// --- Tab switching ---
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// --- Stopwatch ---
+let swRunning = false, swStart = 0, swElapsed = 0, swInterval = null, swLaps = [];
+
+function swFormat(ms) {
+  const mins = Math.floor(ms/60000);
+  const secs = Math.floor((ms%60000)/1000);
+  const cs = Math.floor((ms%1000)/10);
+  return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}<span class="sw-ms">.${String(cs).padStart(2,'0')}</span>`;
+}
+
+function swUpdate() {
+  const el = swElapsed + (Date.now() - swStart);
+  document.getElementById('swTime').innerHTML = swFormat(el);
+}
+
+function swToggle() {
+  const btn = document.getElementById('swStartBtn');
+  if (swRunning) {
+    swElapsed += Date.now() - swStart;
+    clearInterval(swInterval);
+    swRunning = false;
+    btn.textContent = 'Start';
+    btn.className = 'sw-btn start';
+  } else {
+    swStart = Date.now();
+    swInterval = setInterval(swUpdate, 30);
+    swRunning = true;
+    btn.textContent = 'Stop';
+    btn.className = 'sw-btn stop';
+  }
+}
+
+function swReset() {
+  clearInterval(swInterval);
+  swRunning = false; swElapsed = 0; swLaps = [];
+  document.getElementById('swTime').innerHTML = swFormat(0);
+  document.getElementById('laps').innerHTML = '';
+  const btn = document.getElementById('swStartBtn');
+  btn.textContent = 'Start'; btn.className = 'sw-btn start';
+}
+
+function swLap() {
+  if (!swRunning) return;
+  const total = swElapsed + (Date.now() - swStart);
+  swLaps.unshift(total);
+  renderLaps();
+}
+
+function renderLaps() {
+  const el = document.getElementById('laps');
+  el.innerHTML = swLaps.map((t,i) => {
+    const n = swLaps.length - i;
+    const mins = Math.floor(t/60000);
+    const secs = Math.floor((t%60000)/1000);
+    const cs = Math.floor((t%1000)/10);
+    return `<div class="lap-item"><span class="lap-n">Lap ${n}</span><span>${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${String(cs).padStart(2,'0')}</span></div>`;
+  }).join('');
+}
+
+// --- Notes ---
+function loadNotes() { return JSON.parse(localStorage.getItem('pt_notes')||'[]'); }
+function saveNotes(n) { localStorage.setItem('pt_notes', JSON.stringify(n)); }
+
+function renderNotes() {
+  const notes = loadNotes();
+  const el = document.getElementById('notesList');
+  if (!notes.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128221;</div><p>No notes yet. Write something!</p></div>';
+    return;
+  }
+  el.innerHTML = notes.map((n,i) => `
+    <div class="note-card">
+      <button class="del-btn" onclick="deleteNote(${i})">&times;</button>
+      <p>${escHtml(n.text)}</p>
+      <div class="note-time">${n.time}</div>
+    </div>`).join('');
+}
+
+function addNote() {
+  const input = document.getElementById('noteInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const notes = loadNotes();
+  notes.unshift({ text, time: new Date().toLocaleString() });
+  saveNotes(notes);
+  input.value = '';
+  renderNotes();
+}
+
+function deleteNote(i) {
+  const notes = loadNotes();
+  notes.splice(i, 1);
+  saveNotes(notes);
+  renderNotes();
+}
+
+document.getElementById('noteInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addNote(); }
+});
+
+// --- Habits ---
+function loadHabits() { return JSON.parse(localStorage.getItem('pt_habits')||'[]'); }
+function saveHabits(h) { localStorage.setItem('pt_habits', JSON.stringify(h)); }
+
+function renderHabits() {
+  const habits = loadHabits();
+  const el = document.getElementById('habitsList');
+  let doneCount = 0;
+  if (!habits.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#127919;</div><p>Add habits to track your daily goals</p></div>';
+  } else {
+    el.innerHTML = habits.map((h,i) => {
+      const done = h.doneDate === todayKey;
+      if (done) doneCount++;
+      return `<div class="habit-card">
+        <button class="habit-check ${done?'done':''}" onclick="toggleHabit(${i})">${done?'&#10003;':''}</button>
+        <div class="habit-info">
+          <div class="habit-name">${escHtml(h.name)}</div>
+          <div class="habit-streak">${h.streak||0} day streak</div>
+        </div>
+        <button class="habit-del" onclick="deleteHabit(${i})">&times;</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('totalDone').textContent = doneCount;
+}
+
+function addHabit() {
+  const input = document.getElementById('habitInput');
+  const name = input.value.trim();
+  if (!name) return;
+  const habits = loadHabits();
+  habits.push({ name, streak: 0, doneDate: null, lastDate: null });
+  saveHabits(habits);
+  input.value = '';
+  renderHabits();
+}
+
+function toggleHabit(i) {
+  const habits = loadHabits();
+  const h = habits[i];
+  if (h.doneDate === todayKey) {
+    h.doneDate = null;
+    // revert streak only if it was incremented today
+    if (h.streak > 0) h.streak--;
+  } else {
+    const yesterday = new Date(now); yesterday.setDate(yesterday.getDate()-1);
+    const yKey = yesterday.toISOString().slice(0,10);
+    if (h.lastDate === yKey || h.lastDate === todayKey) {
+      h.streak = (h.streak||0) + 1;
+    } else {
+      h.streak = 1;
+    }
+    h.doneDate = todayKey;
+    h.lastDate = todayKey;
+  }
+  saveHabits(habits);
+  renderHabits();
+}
+
+function deleteHabit(i) {
+  const habits = loadHabits();
+  habits.splice(i, 1);
+  saveHabits(habits);
+  renderHabits();
+}
+
+document.getElementById('habitInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addHabit();
+});
+
+// --- Util ---
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// Init
+renderNotes();
+renderHabits();
+
+// --- Service Worker Registration ---
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
